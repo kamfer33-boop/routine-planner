@@ -291,6 +291,8 @@ nav.tabs button.on{color:var(--accT);font-weight:800}
 .ss .mvs .ib{width:44px;height:44px}
 .si .grow b{overflow-wrap:anywhere}
 .tt2{color:var(--ink);font-variant-numeric:tabular-nums}
+.addt{position:relative;display:flex;justify-content:center;gap:8px;margin:0 0 12px}
+.addt button{padding:8px 14px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-weight:700;font-size:14px;min-height:40px}
 .toast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:700;font-size:14px;z-index:60;max-width:90vw}
 @media (min-width:700px){.sh:not(.pg){align-items:center}.sh:not(.pg) .sh-p{border-radius:24px}}
 </style>
@@ -438,6 +440,7 @@ const ACT={
   startNow(){const r=S.run;if(r.paused)ACT.pause();endTrans(Date.now());after()},
   stop(){confirmSheet('Stop this routine?','Progress so far is saved to History. The remaining sub-tasks are marked as not run.','Stop routine',()=>stopRun(),true)},
   min(){UI.act=false;renderActive();render()},
+  addMin(b){const r=S.run,ms=(+b.dataset.m||1)*60000;r.segDur+=ms;if(r.paused)r.pauseLeft+=ms;r.warned=false;save();renderActive();toast('+'+b.dataset.m+' min added. The app will learn from it.')},
   mvUp(b){const r=S.run,i=+b.dataset.i,j=i+(+b.dataset.d);if(j<=r.bi||j>=r.plan.length)return;[r.plan[i],r.plan[j]]=[r.plan[j],r.plan[i]];save();renderActive();toast('Order changed, times updated')}
 };
 const warnSec=()=>{const r=S.run;return +(r&&r.warn>=0?r.warn:S.set.warn)||0};
@@ -744,7 +747,7 @@ V.settings=()=>{const s=S.set,sw=(k,l,sub)=>`<div class="sr"><div><b>${l}</b>${s
   <div class="sr"><b>Warn before</b><select data-s="warnScope"><option value="all" ${s.warnScope!=='block'?'selected':''}>Every sub-task</option><option value="block" ${s.warnScope==='block'?'selected':''}>Next block only</option></select></div>
   <div class="sr"><span></span><button class="btn ghost sm" data-a="testW">Test warning ping</button></div></div>
   <h2>Adaptive timing</h2><div class="sg">${sw('adapt','Learn my real times','Tracks how long each step really takes, pauses included, and offers to update your plan')}
-  <div class="sr"><b>Suggest after</b><select data-s="adaptN">${[3,5,7].map(v=>`<option value="${v}" ${+s.adaptN===v?'selected':''}>${v} runs</option>`).join('')}</select></div>
+  <div class="sr"><b>Suggest after</b><select data-s="adaptN">${[2,3,5,7].map(v=>`<option value="${v}" ${+s.adaptN===v?'selected':''}>${v} runs</option>`).join('')}</select></div>
   <div class="sr"><span></span><button class="btn ghost sm" data-a="tune">Review suggestions now</button>${sw('ticks','Countdown ticks','Ticks in the last 3 seconds of a transition')}
   <div class="sr"><div><b>Notifications</b><div class="sub">${np==='granted'?'Allowed. Shown when the app is in the background.':np==='denied'?'Blocked in browser settings.':np==='unsupported'?'Not supported in this browser.':'Show a notice when a block changes while the app is in the background.'}</div></div>${np==='default'?'<button class="btn ghost sm" data-a="notif">Allow</button>':np==='granted'?`<label class="sw"><input type="checkbox" data-s="notif" ${s.notif?'checked':''} aria-label="Notifications"><span></span></label>`:''}</div></div>
   <h2>Running a routine</h2><div class="sg">${sw('wake','Keep screen on','Recommended. Alerts only sound while the screen is on')}
@@ -770,6 +773,7 @@ function renderActive(){
   <div class="ctr">${(c.trans?c.b.emoji:(c.s.emoji||c.b.emoji))?`<span class="emb">${esc(c.trans?c.b.emoji:(c.s.emoji||c.b.emoji))}</span>`:''}<span class="bt">${c.trans?'Next block in':esc(c.b.title)}</span><span class="big" id="aT">0:00</span><span class="st">${c.trans?esc(c.b.title):esc(c.s.title)}</span><span class="sub">${r.paused?'Paused':c.trans?'Get ready':'Sub-task '+(r.si+1)+' of '+c.b.subs.length+' · block '+(r.bi+1)+' of '+r.plan.length}</span></div></div>
   ${!c.trans&&c.s.link?`<div class="lnk"><a class="btn ghost sm" href="${esc(c.s.link)}" target="_blank" rel="noopener">${I('link')} Open link</a></div>`:''}
   <div class="warnb" id="aW" ${r.warned&&!c.trans?'':'hidden'}>${I('bell')}<span id="aWt"></span></div>
+  ${c.trans?'':`<div class="addt"><button data-x2="addMin" data-m="1">＋1 min</button><button data-x2="addMin" data-m="2">＋2 min</button><button data-x2="addMin" data-m="5">＋5 min</button></div>`}
   <div class="bigp"><button class="pp" data-x2="pause" aria-label="${r.paused?'Resume':'Pause'}">${r.paused?I('play'):I('pause')}</button></div>
   <div class="ctl">${c.trans?`<button data-x2="startNow" style="grid-column:1/-1">${I('play')}Start ${esc(c.b.title)} now</button>`:`<button data-x2="done">${I('check')}Done</button><button data-x2="skipSub">${I('skip')}Skip sub-task</button><button data-x2="nextBlk">${I('next')}Next block</button>`}</div>
   <div class="proj"><div><span class="sub">Estimated finish</span><br><b id="aE">--:--</b></div><div style="text-align:right"><span class="sub">Since you started</span><br><b id="aD">–</b></div></div>
