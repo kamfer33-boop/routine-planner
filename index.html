@@ -357,7 +357,8 @@ function seed(){
 let S;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
 if(!S||!Array.isArray(S.blocks))S=seed();
-S.set=Object.assign({sound:true,style:'chime',vol:.7,vib:true,subAlert:true,ticks:true,wake:true,notif:false,theme:'system',trans:10,warn:30,warnScope:'all'},S.set||{});
+S.set=Object.assign({sound:true,style:'chime',vol:.7,vib:true,subAlert:true,ticks:true,wake:true,notif:false,theme:'system',trans:10,warn:30,warnScope:'all',adapt:true,adaptN:3},S.set||{});
+S.tuneIgn=S.tuneIgn||{};
 if(!S.set.look2){S.set.theme='dark';S.set.look2=1}
 S.skips=S.skips||{};S.fired=S.fired||{};S.history=S.history||[];S.recent=S.recent||[];
 const BE={'Wake up & hydrate':'☀️','Stretch':'🧘','Quiet time':'📖','Shower & dress':'🚿','Breakfast':'🍳','Head out':'🚗','Dinner':'🍲','Evening walk':'🚶','Wind down':'🌙','Workout':'💪'};
@@ -405,19 +406,19 @@ function cur(){const r=S.run;const trans=r.phase==='trans';const b=r.plan[trans?
 const blockSec=b=>b.subs.reduce((a,s)=>a+s.dur,0);
 const pgap=(r,i,j)=>gapB(r.plan[i],r.plan[j],r.trans);
 const planSec=r=>r.plan.reduce((a,b)=>a+blockSec(b),0)+r.plan.slice(1).reduce((a,b,i)=>a+pgap(r,i,i+1),0);
-function logCur(st,end){const r=S.run,b=r.plan[r.bi],s=b.subs[r.si];r.log.push({b:b.title,c:b.color,s:s.title,e:s.emoji||'',p:s.dur,a:Math.max(0,Math.round((end-r.segStart)/1000)),st})}
-function logRest(fromBi,fromSi,st){const r=S.run;for(let i=fromBi;i<r.plan.length;i++){const b=r.plan[i];for(let j=i===fromBi?fromSi:0;j<b.subs.length;j++)r.log.push({b:b.title,c:b.color,s:b.subs[j].title,e:b.subs[j].emoji||'',p:b.subs[j].dur,a:0,st})}}
-function beginTask(bi,si,at){Object.assign(S.run,{phase:'task',bi,si,warned:false,segStart:at,segDur:S.run.plan[bi].subs[si].dur*1000})}
+function logCur(st,end){const r=S.run,b=r.plan[r.bi],s=b.subs[r.si];r.log.push({b:b.title,c:b.color,s:s.title,e:s.emoji||'',sid:s.sid||'',p:s.dur,a:Math.max(0,Math.round((end-(r.segBegan||r.segStart))/1000)),st})}
+function logRest(fromBi,fromSi,st){const r=S.run;for(let i=fromBi;i<r.plan.length;i++){const b=r.plan[i];for(let j=i===fromBi?fromSi:0;j<b.subs.length;j++)r.log.push({b:b.title,c:b.color,s:b.subs[j].title,e:b.subs[j].emoji||'',sid:b.subs[j].sid||'',p:b.subs[j].dur,a:0,st})}}
+function beginTask(bi,si,at){Object.assign(S.run,{phase:'task',bi,si,warned:false,segBegan:at,segStart:at,segDur:S.run.plan[bi].subs[si].dur*1000})}
 function advance(at){const r=S.run,b=r.plan[r.bi];if(r.si+1<b.subs.length){beginTask(r.bi,r.si+1,at);alertEvt('sub')}else goNextBlock(at)}
 function goNextBlock(at){const r=S.run;if(r.bi+1>=r.plan.length){finishRun('completed',at);return}const g=pgap(r,r.bi,r.bi+1);if(g>0){Object.assign(r,{phase:'trans',segStart:at,segDur:g*1000});lastTick=-1;alertEvt('block')}else{beginTask(r.bi+1,0,at);alertEvt('block')}}
 function endTrans(at){beginTask(S.run.bi+1,0,at);alertEvt('start')}
 function startRun(id,auto){
   const r=rt(id);if(!r)return;
   if(S.run){if(S.run.rid===id){UI.act=true;renderActive();return}if(auto)return;confirmSheet('Another routine is running','Stop "'+S.run.name+'" and start "'+r.name+'" instead?','Stop and start',()=>{stopRun(true);startRun(id)},true);return}
-  const plan=rBlocks(r).map(b=>({isTr:!!b.isTr,title:b.title,emoji:b.emoji||'',color:b.color,subs:(b.subs.length?b.subs:[{title:b.title,emoji:b.emoji,dur:b.dur,link:''}]).filter(s=>+s.dur>0).map(s=>({title:s.title,emoji:s.emoji||b.emoji||'',dur:Math.round(s.dur*60),link:s.link||b.url||''}))})).filter(b=>b.subs.length);
+  const plan=rBlocks(r).map(b=>({isTr:!!b.isTr,title:b.title,emoji:b.emoji||'',color:b.color,subs:(b.subs.length?b.subs:[{id:b.id+'#',title:b.title,emoji:b.emoji,dur:b.dur,link:''}]).filter(s=>+s.dur>0).map(s=>({sid:b.isTr?'':(s.id||''),title:s.title,emoji:s.emoji||b.emoji||'',dur:Math.round(s.dur*60),link:s.link||b.url||''}))})).filter(b=>b.subs.length);
   if(!plan.length){toast('Add task blocks with a duration first');return}
   const now=Date.now();
-  S.run={rid:r.id,name:r.name,date:today(),plannedStart:r.start,startedAt:now,plan,trans:+r.trans||0,warn:(r.warn!=null&&+r.warn>=0)?+r.warn:-1,bi:0,si:0,phase:'task',segStart:now,segDur:plan[0].subs[0].dur*1000,paused:false,pauseLeft:0,pauseAt:0,log:[],auto:!!auto};
+  S.run={rid:r.id,name:r.name,date:today(),plannedStart:r.start,startedAt:now,plan,trans:+r.trans||0,warn:(r.warn!=null&&+r.warn>=0)?+r.warn:-1,bi:0,si:0,phase:'task',segBegan:now,segStart:now,segDur:plan[0].subs[0].dur*1000,paused:false,pauseLeft:0,pauseAt:0,log:[],auto:!!auto};
   S.fired[today()+r.id]=1;
   UI.act=true;save();alertEvt('start');wake();render();renderActive();
 }
@@ -442,7 +443,7 @@ const ACT={
 const warnSec=()=>{const r=S.run;return +(r&&r.warn>=0?r.warn:S.set.warn)||0};
 const warnLabel=v=>+v?(+v>=60?(+v/60)+' min':v+' s')+' before':'off';
 function nextName(){const r=S.run;if(!r)return'';const T=x=>(x.emoji?x.emoji+' ':'')+x.title;if(r.phase==='trans')return T(r.plan[r.bi+1]);const b=r.plan[r.bi];if(r.si+1<b.subs.length)return T(b.subs[r.si+1]);if(r.bi+1<r.plan.length)return T(r.plan[r.bi+1]);return'Routine finished'}
-function logRestBlock(){const r=S.run,b=r.plan[r.bi];for(let j=r.si+1;j<b.subs.length;j++)r.log.push({b:b.title,c:b.color,s:b.subs[j].title,e:b.subs[j].emoji||'',p:b.subs[j].dur,a:0,st:'skipped'})}
+function logRestBlock(){const r=S.run,b=r.plan[r.bi];for(let j=r.si+1;j<b.subs.length;j++)r.log.push({b:b.title,c:b.color,s:b.subs[j].title,e:b.subs[j].emoji||'',sid:b.subs[j].sid||'',p:b.subs[j].dur,a:0,st:'skipped'})}
 function after(){if(S.run){save();renderActive()}}
 function projection(){
   const r=S.run;let t=Date.now()+Math.max(0,segLeft());const list=[];
@@ -605,8 +606,36 @@ function routineMenu(id){const r=rt(id),k=today(),st=statusOf(r,k),sch=onDate(r,
   if(sch&&st==='Scheduled')items.push({label:'Skip today',icon:'ban',fn:()=>{(S.skips[k]=S.skips[k]||[]).push(id);save();render()}});
   if(st==='Skipped')items.push({label:'Undo skip for today',icon:'ban',fn:()=>{S.skips[k]=S.skips[k].filter(x=>x!==id);save();render()}});
   menuSheet(r.name,items)}
+
+/* ---------- adaptive timing ---------- */
+function findStep(sid){if(!sid)return null;if(sid.endsWith('#')){const b=S.blocks.find(x=>x.id===sid.slice(0,-1));return b&&!b.subs.length?{b,s:null,cur:+b.dur||0,title:b.title,emoji:b.emoji}:null}
+  for(const b of S.blocks){const s=b.subs.find(x=>x.id===sid);if(s)return{b,s,cur:+s.dur||0,title:s.title,emoji:s.emoji||b.emoji}}return null}
+function tuneList(rid){if(!S.set.adapt)return[];const need=+S.set.adaptN||3,by={};
+  const hs=[...S.history].filter(h=>!rid||h.rid===rid).sort((a,b)=>b.startedAt-a.startedAt);
+  for(const h of hs)for(const i of h.items||[]){if(!i.sid||i.st==='not run')continue;(by[i.sid]=by[i.sid]||[]).push(i)}
+  const out=[];
+  for(const sid in by){const st=findStep(sid);if(!st)continue;const all=by[sid],n=all.length;const ig=S.tuneIgn[sid];if(ig&&n<ig.n+need)continue;
+    const last=all.slice(0,5),skips=last.filter(i=>i.st==='skipped').length;
+    if(last.length>=need&&skips>=Math.ceil(last.length*.6)){out.push({sid,kind:'skip',st,n,count:last.length,skips});continue}
+    const done=all.filter(i=>i.st==='done'&&i.a>0).slice(0,5);if(done.length<need)continue;
+    const avg=done.reduce((a,i)=>a+i.a,0)/done.length/60,nw=Math.max(1,Math.round(avg)),d=nw-st.cur;
+    if(Math.abs(d)>=1&&Math.abs(d)>=st.cur*.15)out.push({sid,kind:'time',st,n,count:done.length,nw})}
+  return out}
+function applyTune(t){const{b,s}=t.st;if(t.kind==='skip'){if(s)b.subs=b.subs.filter(x=>x!==s)}else if(s)s.dur=t.nw;else b.dur=t.nw;delete S.tuneIgn[t.sid]}
+function keepTune(t){S.tuneIgn[t.sid]={n:t.n}}
+function tuneSheet(rid){sheet('Time suggestions',el=>{
+  const draw=()=>{const L=tuneList(rid);if(!L.length){el.innerHTML='<p class="sub">All caught up. Your planned times match how long things really take.</p><div class="row2"><span></span><button class="btn pri" data-c>Done</button></div>';$('[data-c]',el).onclick=()=>{closeSheet();render()};return}
+    el.innerHTML=`<p class="sub">Worked out from your last ${L[0].count>1?'few':''} runs, including any time you paused. Nothing changes unless you say so.</p>`+L.map((t,i)=>`<div class="panel" style="padding:14px;margin-bottom:10px"><b>${em(t.st.emoji)}${esc(t.st.title)}</b> <span class="sub">· ${esc(t.st.b.title)}</span>
+      <p class="sub" style="margin:6px 0 10px">${t.kind==='skip'?`You skipped this ${t.skips} of the last ${t.count} times.`:`Planned <b class="tt2">${t.st.cur} min</b>, but it usually takes <b class="tt2">${t.nw} min</b> (average of ${t.count} runs).`}</p>
+      <div class="row2" style="margin:0"><button class="btn ghost sm" data-k="${i}">Keep ${t.kind==='skip'?'it':t.st.cur+' min'}</button><button class="btn pri sm" data-u="${i}">${t.kind==='skip'?(t.st.s?'Remove step':'Keep for now'):'Change to '+t.nw+' min'}</button></div></div>`).join('')+
+      (L.length>1?`<button class="btn go" style="width:100%" data-all>Apply all ${L.length}</button>`:'');
+    el.onclick=e=>{const u=e.target.closest('[data-u]'),k=e.target.closest('[data-k]'),a=e.target.closest('[data-all]');
+      if(u){const t=L[+u.dataset.u];if(t.kind==='skip'&&!t.st.s)keepTune(t);else applyTune(t);save();toast('Updated. Start times adjust automatically.');draw()}
+      else if(k){keepTune(L[+k.dataset.k]);save();draw()}
+      else if(a){L.forEach(t=>t.kind==='skip'&&!t.st.s?keepTune(t):applyTune(t));save();toast('All updated');draw()}}};
+  draw()})}
 function summary(h){sheet(h.status==='completed'?'Routine complete':'Routine stopped',el=>{const diff=h.actualSec-h.plannedSec,done=h.items.filter(i=>i.st==='done').length;
-  el.innerHTML=`<p><b>${esc(h.name)}</b></p><div class="stats"><div class="stat"><span class="sub">Planned</span><b>${fmtDur(h.plannedSec)}</b></div><div class="stat"><span class="sub">Actual</span><b>${fmtDur(h.actualSec)}</b></div><div class="stat"><span class="sub">Sub-tasks done</span><b>${done}/${h.items.length}</b></div></div><p class="sub">${Math.abs(diff)<60?'Right on plan.':fmtDur(Math.abs(diff))+(diff>0?' longer':' shorter')+' than planned.'} Saved to History.</p><div class="row2"><span></span><button class="btn pri" data-c>Done</button></div>`;$('[data-c]',el).onclick=closeSheet})}
+  el.innerHTML=`<p><b>${esc(h.name)}</b></p><div class="stats"><div class="stat"><span class="sub">Planned</span><b>${fmtDur(h.plannedSec)}</b></div><div class="stat"><span class="sub">Actual</span><b>${fmtDur(h.actualSec)}</b></div><div class="stat"><span class="sub">Sub-tasks done</span><b>${done}/${h.items.length}</b></div></div><p class="sub">${Math.abs(diff)<60?'Right on plan.':fmtDur(Math.abs(diff))+(diff>0?' longer':' shorter')+' than planned.'} Saved to History.</p>${(()=>{const n=tuneList(h.rid).length;return n?`<div class="note"><span>${n} step${n>1?'s':''} in this routine usually take${n>1?'':'s'} a different time than planned. Update ${n>1?'them':'it'}?</span><button class="btn pri sm" data-t>Review</button></div>`:''})()}<div class="row2"><span></span><button class="btn pri" data-c>Done</button></div>`;$('[data-c]',el).onclick=closeSheet;const tb=$('[data-t]',el);if(tb)tb.onclick=()=>{closeSheet();tuneSheet(h.rid)}})}
 
 /* ---------- views ---------- */
 function ribbon(list){
@@ -648,7 +677,8 @@ V.routines=()=>{
   const nx=list.find(r=>statusOf(r,k)==='Scheduled'&&hm2m(r.start)>=nm);
   const nxt=S.run?'Running now: '+esc(S.run.name):nx?`Next: ${esc(nx.name)} at ${nx.start}, in ${fmtDur((hm2m(nx.start)-nm)*60)}`:list.length?'Nothing else scheduled today':'';
   const all=[...list,...S.routines.filter(r=>!list.includes(r)).sort((a,b)=>hm2m(a.start)-hm2m(b.start))];
-  return`${S.note?`<div class="note"><span>Sample routines and history are loaded so you can try things out. Edit or delete them any time.</span><button class="ib" data-a="note" aria-label="Dismiss">${I('close')}</button></div>`:''}
+  const tn=tuneList().length;
+  return`${tn?`<div class="note"><span>⏱ ${tn} step${tn>1?'s':''} usually take${tn>1?'':'s'} longer or shorter than planned. Want to adjust the times?</span><button class="btn pri sm" data-a="tune">Review</button></div>`:''}${S.note?`<div class="note"><span>Sample routines and history are loaded so you can try things out. Edit or delete them any time.</span><button class="ib" data-a="note" aria-label="Dismiss">${I('close')}</button></div>`:''}
   <section class="hero"><h1>Your Routines</h1><p>Build routines by composing reusable blocks. Edit a block once, update everywhere.</p><button class="btn" data-a="newR">${I('plus')} Create New Routine</button></section>
   <div class="tiles">${tile('routines','Routines',S.routines.length,'#818cf8')}${tile('blocks','Block Templates',S.blocks.length,'#c084fc')}${tile('clock','Planned today',short(list.reduce((a,r)=>a+rSec(r),0)),'#34d399')}${tile('bell','With auto-start',S.routines.filter(r=>r.auto).length,'#fbbf24')}</div>
   <h2>Today <span class="sub" style="font-weight:600;font-size:15px">${longDate(k)}</span></h2>
@@ -712,7 +742,10 @@ V.settings=()=>{const s=S.set,sw=(k,l,sub)=>`<div class="sr"><div><b>${l}</b>${s
   ${sw('vib','Vibration','Buzz on each change')}${sw('subAlert','Alert at every sub-task','Off: only alert between blocks')}
   <div class="sr"><div><b>Warning ping</b><div class="sub">Heads-up before the next task starts</div></div><select data-s="warn">${[[0,'Off'],[10,'10 s before'],[15,'15 s before'],[30,'30 s before'],[60,'1 min before'],[120,'2 min before'],[300,'5 min before']].map(([v,l])=>`<option value="${v}" ${+s.warn===v?'selected':''}>${l}</option>`).join('')}</select></div>
   <div class="sr"><b>Warn before</b><select data-s="warnScope"><option value="all" ${s.warnScope!=='block'?'selected':''}>Every sub-task</option><option value="block" ${s.warnScope==='block'?'selected':''}>Next block only</option></select></div>
-  <div class="sr"><span></span><button class="btn ghost sm" data-a="testW">Test warning ping</button></div>${sw('ticks','Countdown ticks','Ticks in the last 3 seconds of a transition')}
+  <div class="sr"><span></span><button class="btn ghost sm" data-a="testW">Test warning ping</button></div></div>
+  <h2>Adaptive timing</h2><div class="sg">${sw('adapt','Learn my real times','Tracks how long each step really takes, pauses included, and offers to update your plan')}
+  <div class="sr"><b>Suggest after</b><select data-s="adaptN">${[3,5,7].map(v=>`<option value="${v}" ${+s.adaptN===v?'selected':''}>${v} runs</option>`).join('')}</select></div>
+  <div class="sr"><span></span><button class="btn ghost sm" data-a="tune">Review suggestions now</button>${sw('ticks','Countdown ticks','Ticks in the last 3 seconds of a transition')}
   <div class="sr"><div><b>Notifications</b><div class="sub">${np==='granted'?'Allowed. Shown when the app is in the background.':np==='denied'?'Blocked in browser settings.':np==='unsupported'?'Not supported in this browser.':'Show a notice when a block changes while the app is in the background.'}</div></div>${np==='default'?'<button class="btn ghost sm" data-a="notif">Allow</button>':np==='granted'?`<label class="sw"><input type="checkbox" data-s="notif" ${s.notif?'checked':''} aria-label="Notifications"><span></span></label>`:''}</div></div>
   <h2>Running a routine</h2><div class="sg">${sw('wake','Keep screen on','Recommended. Alerts only sound while the screen is on')}
   <div class="sr"><b>Default countdown between blocks</b><div class="unit" style="width:120px"><input type="number" min="0" max="600" step="5" data-s="trans" value="${s.trans}" inputmode="numeric"><em>sec</em></div></div></div>
@@ -769,7 +802,7 @@ function applyTheme(){document.documentElement.dataset.theme=S.set.theme||'dark'
 function render(){applyTheme();$('#top').innerHTML=`<div class="logo">${LOGO}</div><b class="apptitle">Routine Planner</b><span class="clk" id="clk">${clock(Date.now())}</span>`;$('#view').innerHTML=V[UI.tab]();$('#tabs').innerHTML=TABS.map(([k,l])=>`<button class="${UI.tab===k?'on':''}" data-a="tab" data-id="${k}" aria-current="${UI.tab===k?'page':'false'}">${I(k)}<span>${l}</span></button>`).join('');const f=$('#impF');if(f)f.onchange=importFile;$$('.rcl').forEach(l=>{const r=rt(l.dataset.r);sortable(l,ord=>{r.blocks=ord.map(i=>r.blocks[i]).filter(Boolean);save();render();toast('Order changed, times updated')})});const q=$('#bSearch');if(q)q.oninput=e=>{UI.q=e.target.value;$('#bList').innerHTML=blockCards()}}
 const A={
   tab:id=>{UI.tab=id;render();scrollTo(0,0)},play:id=>startRun(id),more:id=>routineMenu(id),newR:()=>editRoutine(),newB:()=>editBlock(null),editR:id=>editRoutine(id),xp:id=>{UI.open[id]=!UI.open[id];render()},mvB:(id,t)=>{const r=rt(id),i=+t.dataset.i,j=i+(+t.dataset.d);if(j<0||j>=r.blocks.length)return;[r.blocks[i],r.blocks[j]]=[r.blocks[j],r.blocks[i]];save();render();toast('Order changed, times updated')},dupR:id=>dupRoutine(id),delR:id=>delRoutine(id),editB:id=>editBlock(id),dupB:id=>dupBlock(id),delB:id=>delBlock(id),
-  note:()=>{S.note=false;save();render()},openAct:()=>{UI.act=true;renderActive()},
+  note:()=>{S.note=false;save();render()},tune:()=>tuneSheet(),openAct:()=>{UI.act=true;renderActive()},
   calSel:id=>{UI.sel=id;const d=kdate(id);if(UI.calMode==='month'&&d.getMonth()!==UI.cal.getMonth())UI.cal=new Date(d.getFullYear(),d.getMonth(),1);render()},
   calMode:id=>{UI.calMode=id;render()},
   calPrev:()=>{if(UI.calMode==='month'){UI.cal=new Date(UI.cal.getFullYear(),UI.cal.getMonth()-1,1)}else{const d=kdate(UI.sel);d.setDate(d.getDate()-7);UI.sel=dkey(d)}render()},
