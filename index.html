@@ -294,6 +294,12 @@ nav.tabs button.on{color:var(--accT);font-weight:800}
 .addt{position:relative;display:flex;justify-content:center;gap:8px;margin:0 0 12px}
 .nxl{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;margin:-2px auto 12px;padding:8px 16px;border-radius:16px;background:var(--card);border:1px solid var(--line);max-width:330px;text-align:center}
 .nxl b{font-size:18px}
+.pp.recb,.pp.stopb{width:96px;height:96px;background:#fff;box-shadow:0 8px 24px #0006}
+.pp .dot{width:44px;height:44px;border-radius:50%;background:#ef4444}
+.pp .sq{width:36px;height:36px;border-radius:6px;background:#ef4444}
+.stopb{animation:pulse2 1.2s infinite alternate}
+@keyframes pulse2{to{box-shadow:0 0 0 10px rgba(239,68,68,.25)}}
+@media (prefers-reduced-motion:reduce){.stopb{animation:none}}
 .rst{flex-wrap:wrap}
 .rst button{display:inline-flex;align-items:center;gap:6px;font-size:13px}
 .addt button{padding:8px 14px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-weight:700;font-size:14px;min-height:40px}
@@ -433,7 +439,7 @@ function notify(kind){try{if(!S.set.notif||!('Notification'in window)||Notificat
 async function wake(){try{if(S.run&&S.set.wake&&'wakeLock'in navigator&&!wl&&document.visibilityState==='visible'){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}else if((!S.run||!S.set.wake)&&wl){await wl.release();wl=null}}catch(e){}}
 
 /* ---------- run engine (timestamp based, survives lock / background) ---------- */
-const recEl=()=>{const r=S.run;return Math.max(0,(r.paused?r.pauseAt:Date.now())-r.segStart)};
+const recEl=()=>{const r=S.run;if(!r.recOn)return 0;return Math.max(0,(r.stopAt||Date.now())-r.segStart)};
 const segLeft=()=>{const r=S.run;if(r.rec&&r.phase==='task')return Math.max(0,r.plan[r.bi].subs[r.si].dur*1000-recEl());return r.paused?r.pauseLeft:r.segStart+r.segDur-Date.now()};
 function cur(){const r=S.run;const trans=r.phase==='trans';const b=r.plan[trans?r.bi+1:r.bi];return{b,s:b.subs[trans?0:r.si],trans}}
 const blockSec=b=>b.subs.reduce((a,s)=>a+s.dur,0);
@@ -441,7 +447,7 @@ const pgap=(r,i,j)=>gapB(r.plan[i],r.plan[j],r.trans);
 const planSec=r=>r.plan.reduce((a,b)=>a+blockSec(b),0)+r.plan.slice(1).reduce((a,b,i)=>a+pgap(r,i,i+1),0);
 function logCur(st,end){const r=S.run,b=r.plan[r.bi],s=b.subs[r.si];r.log.push({b:b.title,c:b.color,s:s.title,e:s.emoji||'',sid:s.sid||'',p:s.dur,a:Math.max(0,Math.round((end-(r.rec?r.segStart:(r.segBegan||r.segStart)))/1000)),st})}
 function logRest(fromBi,fromSi,st){const r=S.run;for(let i=fromBi;i<r.plan.length;i++){const b=r.plan[i];for(let j=i===fromBi?fromSi:0;j<b.subs.length;j++)r.log.push({b:b.title,c:b.color,s:b.subs[j].title,e:b.subs[j].emoji||'',sid:b.subs[j].sid||'',p:b.subs[j].dur,a:0,st})}}
-function beginTask(bi,si,at){if(si===0){S.run.blStart=S.run.blStart||{};S.run.blStart[bi]=S.run.log.length}Object.assign(S.run,{phase:'task',bi,si,warned:false,segBegan:at,segStart:at,segDur:S.run.plan[bi].subs[si].dur*1000})}
+function beginTask(bi,si,at){S.run.recOn=false;S.run.stopAt=0;if(si===0){S.run.blStart=S.run.blStart||{};S.run.blStart[bi]=S.run.log.length}Object.assign(S.run,{phase:'task',bi,si,warned:false,segBegan:at,segStart:at,segDur:S.run.plan[bi].subs[si].dur*1000})}
 function advance(at){const r=S.run,b=r.plan[r.bi];if(r.si+1<b.subs.length){beginTask(r.bi,r.si+1,at);alertEvt('sub')}else goNextBlock(at)}
 function goNextBlock(at){const r=S.run;if(r.bi+1>=r.plan.length){finishRun('completed',at);return}const g=r.rec?0:pgap(r,r.bi,r.bi+1);if(g>0){Object.assign(r,{phase:'trans',segStart:at,segDur:g*1000});lastTick=-1;alertEvt('block')}else{beginTask(r.bi+1,0,at);alertEvt('block')}}
 function endTrans(at){beginTask(S.run.bi+1,0,at);alertEvt('start')}
@@ -472,6 +478,12 @@ const ACT={
   startNow(){const r=S.run;if(r.paused)ACT.pause();endTrans(Date.now());after()},
   stop(){confirmSheet('Stop this routine?','Progress so far is saved to History. The remaining sub-tasks are marked as not run.','Stop routine',()=>stopRun(),true)},
   min(){UI.act=false;renderActive();render()},
+  recGo(){const r=S.run;r.recOn=true;r.stopAt=0;r.segStart=r.segBegan=Date.now();save();renderActive()},
+  recStop(){const r=S.run;if(!r.recOn)return;r.stopAt=Date.now();save();renderActive();const took=mmss(r.stopAt-r.segStart),cs=r.plan[r.bi].subs[r.si];
+    sheet('Stopped at '+took,el=>{el.innerHTML=`<p>${em(cs.emoji)}<b>${esc(cs.title)}</b> took <b class="tt2">${took}</b>. Save this time and go to the next step?</p><div class="row2"><button class="btn ghost" data-n>No, restart it</button><button class="btn go" data-y>Yes, next step</button></div>`;
+      const w=el.closest('.sh');$('.sh-bg',w).onclick=$('[data-x]',w).onclick=()=>{closeSheet();const R2=S.run;if(R2){R2.stopAt=0;save();renderActive()}};
+      $('[data-n]',el).onclick=()=>{closeSheet();const R2=S.run;if(!R2)return;R2.recOn=false;R2.stopAt=0;save();renderActive();toast('Reset. Tap Record when you start again.')};
+      $('[data-y]',el).onclick=()=>{closeSheet();const R2=S.run;if(!R2)return;const end=R2.stopAt;logCur('done',end);R2.stopAt=0;advance(Date.now());if(S.run){S.run.recOn=true;S.run.segStart=S.run.segBegan=Date.now();save();renderActive()}}})},
   rStep(){const r=S.run,n=Date.now();r.paused=false;if(r.phase==='trans'){Object.assign(r,{segStart:n,segBegan:n})}else{Object.assign(r,{segStart:n,segBegan:n,segDur:r.plan[r.bi].subs[r.si].dur*1000,warned:false})}lastTick=-1;save();renderActive();toast('Step restarted')},
   rBlock(b){const r=S.run,back=b&&b.dataset.back==='1',t=r.phase==='trans'?r.bi:(back?r.bi-1:r.bi);if(t<0)return;const go=()=>{const R2=S.run;if(!R2)return;const n=Date.now();R2.paused=false;const at=(R2.blStart||{})[t];if(at!=null&&at<=R2.log.length)R2.log.length=at;beginTask(t,0,n);save();alertEvt('start');renderActive();toast('Back to the start of '+R2.plan[t].title)};
     if(r.phase==='task'&&!back&&r.si===0){ACT.rStep();return}
@@ -852,14 +864,15 @@ function renderActive(){
   act.innerHTML=`<div class="act-band"></div><div class="act-in">
   <div class="act-top"><button class="ib" data-x2="min" aria-label="Minimise">${I('down')}</button><div class="grow"><b>${esc(r.name)}</b><div class="sub">Started ${clock(r.startedAt)} · planned ${esc(r.plannedStart)}</div></div><button class="ib" data-x2="stop" aria-label="Stop routine">${I('stop')}</button></div>
   <div class="ring"><svg viewBox="0 0 260 260"><circle cx="130" cy="130" r="116" fill="none" stroke="var(--line)" stroke-width="14"/><circle id="aR" cx="130" cy="130" r="116" fill="none" stroke="var(--c)" stroke-width="14" stroke-linecap="round" stroke-dasharray="${CIRC}" stroke-dashoffset="0"/></svg>
-  <div class="ctr">${(c.trans?c.b.emoji:(c.s.emoji||c.b.emoji))?`<span class="emb">${esc(c.trans?c.b.emoji:(c.s.emoji||c.b.emoji))}</span>`:''}<span class="bt">${c.trans?'Next block in':(r.rec?'⏺ Recording · ':'')+esc(c.b.title)}</span><span class="big" id="aT">0:00</span><span class="st">${c.trans?esc(c.b.title):esc(c.s.title)}</span><span class="sub">${r.paused?'Paused':c.trans?'Get ready':r.rec?'Planned '+fmtDur(c.s.dur)+' · tap Next when done':'Sub-task '+(r.si+1)+' of '+c.b.subs.length+' · block '+(r.bi+1)+' of '+r.plan.length}</span></div></div>
+  <div class="ctr">${(c.trans?c.b.emoji:(c.s.emoji||c.b.emoji))?`<span class="emb">${esc(c.trans?c.b.emoji:(c.s.emoji||c.b.emoji))}</span>`:''}<span class="bt">${c.trans?'Next block in':(r.rec?'⏺ Recording · ':'')+esc(c.b.title)}</span><span class="big" id="aT">0:00</span><span class="st">${c.trans?esc(c.b.title):esc(c.s.title)}</span><span class="sub">${r.paused?'Paused':c.trans?'Get ready':r.rec?'Planned '+fmtDur(c.s.dur)+(r.recOn?(r.stopAt?' · stopped':' · recording'):' · waiting'):'Sub-task '+(r.si+1)+' of '+c.b.subs.length+' · block '+(r.bi+1)+' of '+r.plan.length}</span></div></div>
   ${!c.trans&&c.s.link?`<div class="lnk"><a class="btn ghost sm" href="${esc(c.s.link)}" target="_blank" rel="noopener">${I('link')} Open link</a></div>`:''}
   <div class="warnb" id="aW" ${r.warned&&!c.trans?'':'hidden'}>${I('bell')}<span id="aWt"></span></div>
   <div class="nxl" id="aNx"></div>
-  <div class="addt rst"><button data-x2="rStep">${I('reset','sm')} Restart step</button>${(()=>{const prevT=c.trans?r.bi:r.bi-1;return`${!c.trans?`<button data-x2="rBlock">${I('reset','sm')} Restart block</button>`:''}${prevT>=0?`<button data-x2="rBlock" data-back="${c.trans?0:1}">${I('prev','sm')} Back to ${esc(r.plan[prevT].title)}</button>`:''}`})()}</div>
+  ${r.rec?'':`<div class="addt rst"><button data-x2="rStep">${I('reset','sm')} Restart step</button>${(()=>{const prevT=c.trans?r.bi:r.bi-1;return`${!c.trans?`<button data-x2="rBlock">${I('reset','sm')} Restart block</button>`:''}${prevT>=0?`<button data-x2="rBlock" data-back="${c.trans?0:1}">${I('prev','sm')} Back to ${esc(r.plan[prevT].title)}</button>`:''}`})()}</div>`}
   ${c.trans||r.rec?'':`<div class="addt"><button data-x2="addMin" data-m="1">＋1 min</button><button data-x2="addMin" data-m="2">＋2 min</button><button data-x2="addMin" data-m="5">＋5 min</button></div>`}
-  <div class="bigp"><button class="pp" data-x2="pause" aria-label="${r.paused?'Resume':'Pause'}">${r.paused?I('play'):I('pause')}</button></div>
-  <div class="ctl">${c.trans?`<button data-x2="startNow" style="grid-column:1/-1">${I('play')}Start ${esc(c.b.title)} now</button>`:`<button data-x2="done">${I('check')}${r.rec?'Next step':'Done'}</button><button data-x2="skipSub">${I('skip')}Skip sub-task</button><button data-x2="nextBlk">${I('next')}Next block</button>`}</div>
+  ${r.rec&&!c.trans?`<div class="bigp"><button class="pp ${r.recOn?'stopb':'recb'}" data-x2="${r.recOn?'recStop':'recGo'}" aria-label="${r.recOn?'Stop':'Record'}">${r.recOn?'<span class="sq"></span>':'<span class="dot"></span>'}</button></div><p class="sub" style="position:relative;text-align:center;margin:8px 0 0">${r.recOn?'Recording. Tap stop when the step is done.':'Tap record when you start this step.'}</p>
+  <div class="ctl"><button data-x2="skipSub" style="grid-column:1/-1">${I('skip')}Skip this step</button></div>`:`<div class="bigp"><button class="pp" data-x2="pause" aria-label="${r.paused?'Resume':'Pause'}">${r.paused?I('play'):I('pause')}</button></div>
+  <div class="ctl">${c.trans?`<button data-x2="startNow" style="grid-column:1/-1">${I('play')}Start ${esc(c.b.title)} now</button>`:`<button data-x2="done">${I('check')}${r.rec?'Next step':'Done'}</button><button data-x2="skipSub">${I('skip')}Skip sub-task</button><button data-x2="nextBlk">${I('next')}Next block</button>`}</div>`}
   <div class="proj"><div><span class="sub">Estimated finish</span><br><b id="aE">--:--</b></div><div style="text-align:right"><span class="sub">Since you started</span><br><b id="aD">–</b></div></div>
   <div class="up"><div id="aRest"></div><div id="aUpW"></div></div></div>`;
   drawUp();updateActive();
