@@ -310,6 +310,10 @@ nav.tabs button.on{color:var(--accT);font-weight:800}
 .td.dn .ck{background:var(--ok);border-color:var(--ok)}
 .td.dn .tdb b{text-decoration:line-through;color:var(--mut)}
 .tdb{flex:1;text-align:left;display:flex;flex-direction:column;min-height:40px;justify-content:center}
+.tdm{display:flex;flex:none;margin-right:-6px}
+.tdm .ib:disabled{opacity:.25}
+.td.mvd{animation:mvd 1s ease-out}
+@keyframes mvd{from{border-color:var(--accT);background:var(--card2)}}
 .tdb b{font-size:16px;overflow-wrap:anywhere}
 .tdb .sub{font-variant-numeric:tabular-nums}
 .od{color:var(--dz)}
@@ -700,9 +704,16 @@ sheet(h.status==='completed'?'Routine complete':'Routine stopped',el=>{const dif
 
 /* ---------- to-do ---------- */
 const tdMin=t=>t.from&&t.to?((hm2m(t.to)-hm2m(t.from)+1440)%1440):0;
-const tdSort=(a,b)=>(a.date>b.date?1:a.date<b.date?-1:0)||((a.from?hm2m(a.from):9999)-(b.from?hm2m(b.from):9999))||(a.created||0)-(b.created||0);
+const tdOrd=t=>Number.isFinite(t.ord)?t.ord:1e9; /* set once a day's tasks are moved by hand; tasks without it follow, in time order */
+const tdSort=(a,b)=>(a.date>b.date?1:a.date<b.date?-1:0)||(tdOrd(a)-tdOrd(b))||((a.from?hm2m(a.from):9999)-(b.from?hm2m(b.from):9999))||(a.created||0)-(b.created||0);
+const tdDay=k=>S.todos.filter(t=>t.date===k).sort(tdSort);
+function moveTodo(id,dir){const t=S.todos.find(x=>x.id===id);if(!t||t.done)return;const day=tdDay(t.date),i=day.indexOf(t);let j=i+dir;while(day[j]&&day[j].done)j+=dir;if(!day[j])return;
+  [day[i],day[j]]=[day[j],day[i]];day.forEach((x,n)=>x.ord=n);save();UI.moved=id;render();UI.moved=null}
+function todoArrows(t){if(t.done)return'';const open=tdDay(t.date).filter(x=>!x.done);if(open.length<2)return'';const i=open.indexOf(t);
+  const b=(d,ic,w,off)=>`<button class="ib" data-a="tmove" data-id="${t.id}" data-d="${d}" aria-label="Move ${esc(t.title)} ${w}" ${off?'disabled':''}>${I(ic)}</button>`;
+  return`<span class="tdm">${b(-1,'au','up',i===0)}${b(1,'ad','down',i===open.length-1)}</span>`}
 function todoRow(t,showDate){const ov=!t.done&&t.date<today();const time=t.from?(esc(t.from)+(t.to?' – '+esc(t.to)+' · '+fmtDur(tdMin(t)*60):'')):'Any time';
-  return`<div class="td ${t.done?'dn':''}"><button class="ck" data-a="tdone" data-id="${t.id}" aria-label="${t.done?'Mark not done':'Mark done'}" aria-pressed="${!!t.done}">${t.done?I('check'):''}</button><button class="tdb" data-a="tedit" data-id="${t.id}"><b>${em(t.emoji)}${esc(t.title)}</b><span class="sub ${ov?'od':''}">${showDate||ov?esc(longDate(t.date))+' · ':''}${time}${t.done&&t.doneAt?' · done '+clock(t.doneAt):''}</span></button></div>`}
+  return`<div class="td ${t.done?'dn':''} ${UI.moved===t.id?'mvd':''}"><button class="ck" data-a="tdone" data-id="${t.id}" aria-label="${t.done?'Mark not done':'Mark done'}" aria-pressed="${!!t.done}">${t.done?I('check'):''}</button><button class="tdb" data-a="tedit" data-id="${t.id}"><b>${em(t.emoji)}${esc(t.title)}</b><span class="sub ${ov?'od':''}">${showDate||ov?esc(longDate(t.date))+' · ':''}${time}${t.done&&t.doneAt?' · done '+clock(t.doneAt):''}</span></button>${todoArrows(t)}</div>`}
 function editTodo(id,date){const src=id?S.todos.find(x=>x.id===id):null;const d=src?clone(src):{id:uid(),title:'',emoji:'',date:date||today(),from:'',to:'',done:false,created:Date.now()};
   sheet(src?'Edit task':'New task',el=>{
     el.innerHTML=`<div class="f"><span>Task</span><div class="tr"><button type="button" class="eb" id="tdE" aria-label="Choose emoji">${ebx(d.emoji)}</button><input id="tdT" maxlength="80" placeholder="e.g. Pay the car licence" value="${esc(d.title)}" aria-label="Task"></div></div>
@@ -718,7 +729,7 @@ function editTodo(id,date){const src=id?S.todos.find(x=>x.id===id):null;const d=
     const del=$('#tdDel',el);if(del)del.onclick=()=>{S.todos=S.todos.filter(x=>x.id!==d.id);save();closeSheet();render();toast('Task deleted')};
     $('#tdOk',el).onclick=()=>{const err=$('#tdErr',el);d.title=$('#tdT',el).value.trim();d.date=$('#tdD',el).value||today();d.from=$('#tdF',el).value;d.to=$('#tdTo',el).value;
       if(!d.title){err.hidden=false;err.textContent='Give the task a name.';return}if(d.to&&!d.from){err.hidden=false;err.textContent='Add a start time, or clear the end time.';return}
-      if(src)Object.assign(src,d,{pinged:false});else S.todos.push(d);save();closeSheet();render();toast(src?'Task saved':'Task added')};
+      if(src){if(src.date!==d.date)delete d.ord,delete src.ord;Object.assign(src,d,{pinged:false})}else S.todos.push(d);save();closeSheet();render();toast(src?'Task saved':'Task added')};
     if(!src)setTimeout(()=>$('#tdT',el).focus(),250);
   })}
 /* ---------- views ---------- */
@@ -907,7 +918,7 @@ function applyTheme(){document.documentElement.dataset.theme=S.set.theme||'dark'
 function render(){applyTheme();$('#top').innerHTML=`<div class="logo">${LOGO}</div><b class="apptitle">Routine Planner</b><span class="clk" id="clk">${clock(Date.now())}</span>`;$('#view').innerHTML=V[UI.tab]();$('#tabs').innerHTML=TABS.map(([k,l])=>`<button class="${UI.tab===k?'on':''}" data-a="tab" data-id="${k}" aria-current="${UI.tab===k?'page':'false'}">${I(k)}<span>${l}</span></button>`).join('');const f=$('#impF');if(f)f.onchange=importFile;$$('.rcl').forEach(l=>{const r=rt(l.dataset.r);sortable(l,ord=>{r.blocks=ord.map(i=>r.blocks[i]).filter(Boolean);save();render();toast('Order changed, times updated')})});const q=$('#bSearch');if(q)q.oninput=e=>{UI.q=e.target.value;$('#bList').innerHTML=blockCards()}}
 const A={
   tab:id=>{UI.tab=id;render();scrollTo(0,0)},play:id=>startRun(id),more:id=>routineMenu(id),newR:()=>editRoutine(),newB:()=>editBlock(null),editR:id=>editRoutine(id),xp:id=>{UI.open[id]=!UI.open[id];render()},recR:id=>recStart(id),mvB:(id,t)=>{const r=rt(id),i=+t.dataset.i,j=i+(+t.dataset.d);if(j<0||j>=r.blocks.length)return;[r.blocks[i],r.blocks[j]]=[r.blocks[j],r.blocks[i]];save();render();toast('Order changed, times updated')},dupR:id=>dupRoutine(id),delR:id=>delRoutine(id),editB:id=>editBlock(id),dupB:id=>dupBlock(id),delB:id=>delBlock(id),
-  note:()=>{S.note=false;save();render()},tnew:id=>editTodo(null,id),tedit:id=>editTodo(id),
+  note:()=>{S.note=false;save();render()},tnew:id=>editTodo(null,id),tedit:id=>editTodo(id),tmove:(id,t)=>moveTodo(id,+t.dataset.d),
   tdone:id=>{const t=S.todos.find(x=>x.id===id);if(!t)return;t.done=!t.done;t.doneAt=t.done?Date.now():0;if(t.done){try{navigator.vibrate&&navigator.vibrate(30)}catch(_){}}save();render()},
   tclear:()=>confirmSheet('Clear done tasks?','Removes all ticked-off tasks from the list.','Clear',()=>{S.todos=S.todos.filter(t=>!t.done);save();render()},true),tune:()=>tuneSheet(),openAct:()=>{UI.act=true;renderActive()},
   calSel:id=>{UI.sel=id;const d=kdate(id);if(UI.calMode==='month'&&d.getMonth()!==UI.cal.getMonth())UI.cal=new Date(d.getFullYear(),d.getMonth(),1);render()},
