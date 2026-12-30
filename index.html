@@ -244,7 +244,12 @@ nav.tabs button.on{color:var(--accT);font-weight:800}
 .ring .ctr{position:absolute;inset:14%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:2px}
 .ring .bt{font-weight:800;font-size:15px;color:var(--c)}
 .ring .big{font-size:clamp(46px,14vw,68px);font-weight:800;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
-.ring .st{font-size:17px;font-weight:700;line-height:1.25;max-width:100%;overflow-wrap:anywhere}
+.ring .st{display:block;background:none;border:0;padding:0;font-size:17px;font-weight:700;line-height:1.25;max-width:100%;overflow-wrap:anywhere}
+/* The step being done now is the biggest name on the screen and breathes slowly; whatever comes next stays small and still. */
+.ring .st.now{font-size:27px;font-weight:800;line-height:1.12;margin:3px 0;animation:breathe 1.6s ease-in-out infinite alternate}
+.ring .st.now.m{font-size:22px}.ring .st.now.l{font-size:18px}
+.paused .ring .st.now{animation:none}
+@keyframes breathe{to{opacity:.5}}
 .paused .ring .big{animation:blink 1.4s infinite}
 @keyframes blink{50%{opacity:.35}}
 @media (prefers-reduced-motion:reduce){.paused .ring .big{animation:none}.sh-p,.sh-bg{transition:none}}
@@ -273,10 +278,8 @@ nav.tabs button.on{color:var(--accT);font-weight:800}
 .eg button{height:48px;font-size:26px;border-radius:10px;line-height:1}
 .eg button:hover{background:var(--card2)}
 .eg button.on{background:var(--accSoft);box-shadow:inset 0 0 0 2px var(--acc)}
-.warnb{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;background:rgba(245,158,11,.16);color:#fbbf24;border:1px solid rgba(245,158,11,.45);border-radius:14px;padding:10px 14px;font-weight:700;margin:2px 0 14px;text-align:center;animation:pulse .9s infinite alternate}
+.warnb{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;background:rgba(245,158,11,.16);color:#fbbf24;border:1px solid rgba(245,158,11,.45);border-radius:14px;padding:6px 12px;font-size:13px;font-weight:600;margin:2px 0 12px;text-align:center}
 :root[data-theme=light] .warnb{color:#b45309}
-@keyframes pulse{to{background:rgba(245,158,11,.3)}}
-@media (prefers-reduced-motion:reduce){.warnb{animation:none}}
 .xp{display:inline-flex;align-items:center;gap:6px;color:var(--accT);font-weight:700;font-size:14px;margin-top:12px;min-height:36px}
 .rcl{margin-top:4px;border-top:1px solid var(--line)}
 .rcl .tt,.u2 .tt{min-width:46px;font-weight:800;font-variant-numeric:tabular-nums}
@@ -292,8 +295,9 @@ nav.tabs button.on{color:var(--accT);font-weight:800}
 .si .grow b{overflow-wrap:anywhere}
 .tt2{color:var(--ink);font-variant-numeric:tabular-nums}
 .addt{position:relative;display:flex;justify-content:center;gap:8px;margin:0 0 12px}
-.nxl{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;margin:-2px auto 12px;padding:8px 16px;border-radius:16px;background:var(--card);border:1px solid var(--line);max-width:330px;text-align:center}
-.nxl b{font-size:18px}
+.nxl{position:relative;display:flex;flex-direction:column;align-items:center;gap:0;margin:-2px auto 10px;padding:2px 16px;max-width:330px;text-align:center;opacity:.75}
+.nxl .sub{font-size:12px}
+.nxl b{font-size:13px;font-weight:600}
 .pp.recb,.pp.stopb{width:96px;height:96px;background:#fff;box-shadow:0 8px 24px #0006}
 .pp .dot{width:44px;height:44px;border-radius:50%;background:#ef4444}
 .pp .sq{width:36px;height:36px;border-radius:6px;background:#ef4444}
@@ -311,6 +315,10 @@ nav.tabs button.on{color:var(--accT);font-weight:800}
 .td.dn .tdb b{text-decoration:line-through;color:var(--mut)}
 .tdb{flex:1;text-align:left;display:flex;flex-direction:column;min-height:40px;justify-content:center}
 .tdm{display:flex;flex:none;margin-right:-6px}
+.tdp{width:38px;height:38px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--go);color:#fff}
+.tdp svg{width:18px;height:18px}
+.td{gap:10px}.td .tdm .ib{width:34px;min-width:0;padding:0}
+svg.i.f{margin:0}
 .tdm .ib:disabled{opacity:.25}
 .td.mvd{animation:mvd 1s ease-out}
 @keyframes mvd{from{border-color:var(--accT);background:var(--card2)}}
@@ -439,7 +447,7 @@ function tone(c,f,t0,len,type){const o=c.createOscillator(),g=c.createGain();o.t
 const SEQ={warn:[1175,1175,1175],sub:[660,880],block:[523,659,784],start:[784,1047],done:[523,659,784,1047],tick:[988]};
 function play(kind){if(!S.set.sound)return;const c=actx();if(!c)return;try{const st=S.set.style,type=st==='beep'?'square':st==='bell'?'triangle':'sine',len=kind==='tick'?.09:kind==='warn'?.13:st==='bell'?1.2:.4,gap=kind==='warn'?.19:st==='bell'?.22:.15;let t=c.currentTime+.02;SEQ[kind].forEach(f=>{tone(c,f,t,len,type);t+=gap})}catch(e){}}
 function alertEvt(kind){const now=Date.now();if(now-lastAlert<700)return;lastAlert=now;if(kind==='sub'&&!S.set.subAlert)return;play(kind);if(S.set.vib&&navigator.vibrate)try{navigator.vibrate(kind==='warn'?[90,60,90,60,90]:kind==='done'?[200,100,200,100,400]:kind==='sub'?[180]:[220,90,220])}catch(e){}if(document.hidden)notify(kind)}
-function notify(kind){try{if(!S.set.notif||!('Notification'in window)||Notification.permission!=='granted')return;const r=S.run;let body='Routine complete';if(r&&kind==='warn')body='Coming up in '+mmss(segLeft())+': '+nextName();else if(r){const c=cur();body=r.phase==='trans'?'Next block: '+c.b.title:(kind==='sub'?'Next: ':'Now: ')+c.s.title+' ('+c.b.title+')'}const o={body,tag:'drp',renotify:true,icon:'icon-192.png'};if(navigator.serviceWorker&&navigator.serviceWorker.controller)navigator.serviceWorker.ready.then(r=>r.showNotification('Daily Routine Planner',o));else new Notification('Daily Routine Planner',o)}catch(e){}}
+function notify(kind){try{if(!S.set.notif||!('Notification'in window)||Notification.permission!=='granted')return;const r=S.run;let body='Routine complete';if(r&&r.tid)body=kind==='done'?'Time is up: '+r.name:(kind==='warn'?mmss(segLeft())+' left: ':'Now: ')+r.name;else if(r&&kind==='warn')body='Coming up in '+mmss(segLeft())+': '+nextName();else if(r){const c=cur();body=r.phase==='trans'?'Next block: '+c.b.title:(kind==='sub'?'Next: ':'Now: ')+c.s.title+' ('+c.b.title+')'}const o={body,tag:'drp',renotify:true,icon:'icon-192.png'};if(navigator.serviceWorker&&navigator.serviceWorker.controller)navigator.serviceWorker.ready.then(r=>r.showNotification('Daily Routine Planner',o));else new Notification('Daily Routine Planner',o)}catch(e){}}
 async function wake(){try{if(S.run&&S.set.wake&&'wakeLock'in navigator&&!wl&&document.visibilityState==='visible'){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}else if((!S.run||!S.set.wake)&&wl){await wl.release();wl=null}}catch(e){}}
 
 /* ---------- run engine (timestamp based, survives lock / background) ---------- */
@@ -465,7 +473,23 @@ function startRun(id,auto,rec){
   S.fired[today()+r.id]=1;
   UI.act=true;save();alertEvt('start');wake();render();renderActive();
 }
+/* A to-do task run on its own countdown: S.run.tid holds the task's id. It never goes into History, which is about routines. */
+function startTask(id,min){const t=S.todos.find(x=>x.id===id);if(!t||t.done)return;min=Math.max(1,Math.min(600,Math.round(+min)||20));
+  if(S.run){if(S.run.tid===id){UI.act=true;renderActive();return}confirmSheet('"'+S.run.name+'" is running','Stop it and start "'+t.title+'" instead?','Stop and start',()=>{stopRun(true);startTask(id,min)},true);return}
+  const now=Date.now(),sub={sid:'',title:t.title,emoji:t.emoji||'',dur:min*60,link:''};
+  S.run={tid:id,rid:'',name:t.title,date:today(),plannedStart:clock(now),startedAt:now,plan:[{isTr:false,title:'To-do',emoji:t.emoji||'',color:'#14b8a6',subs:[sub]}],trans:0,warn:-1,bi:0,si:0,phase:'task',segBegan:now,segStart:now,segDur:min*60000,paused:false,pauseLeft:0,pauseAt:0,log:[],auto:false,rec:false};
+  UI.act=true;save();alertEvt('start');wake();render();renderActive()}
+const taskMin=t=>+t.est||tdMin(t)||0;
+function playTask(id){const t=S.todos.find(x=>x.id===id);if(!t)return;if(S.run&&S.run.tid===id){UI.act=true;renderActive();return}if(taskMin(t))startTask(id,taskMin(t));else minSheet(t,'How long will it take?',20)}
+function minSheet(t,title,def){sheet(title,el=>{el.innerHTML=`<p>${em(t.emoji)}<b>${esc(t.title)}</b></p><div class="days" id="msQ" style="margin-bottom:14px">${[5,10,15,20,30,45,60].map(v=>`<button type="button" data-q="${v}">${v}</button>`).join('')}</div><label class="f"><span>Minutes</span><div class="unit"><input id="msN" type="number" min="1" max="600" inputmode="numeric" value="${def}"><em>min</em></div></label><button class="btn go" id="msGo" style="width:100%">${I('play')} Start</button>`;
+  const n=$('#msN',el),mark=()=>$$('#msQ button',el).forEach(b=>b.classList.toggle('on',b.dataset.q===n.value));mark();n.oninput=mark;$('#msQ',el).onclick=e=>{const b=e.target.closest('[data-q]');if(b){n.value=b.dataset.q;mark()}};
+  $('#msGo',el).onclick=()=>{const v=Math.max(1,Math.min(600,Math.round(+n.value)||def));if(!taskMin(t))t.est=v;closeSheet();startTask(t.id,v)}})}
+function endTask(done){const r=S.run,t=S.todos.find(x=>x.id===r.tid),now=r.paused?r.pauseAt:Date.now();S.run=null;UI.act=false;if(t&&done){t.done=true;t.doneAt=Date.now()}save();wake();render();renderActive();if(done)toast('Done in '+fmtDur((now-r.startedAt)/1000))}
+function taskTimeUp(){const r=S.run,t=S.todos.find(x=>x.id===r.tid);alertEvt('done');endTask(false);if(!t||t.done)return;
+  sheet("Time's up",el=>{el.innerHTML=`<p>${em(t.emoji)}<b>${esc(t.title)}</b></p><p class="sub">Is it done?</p><div class="row2"><button class="btn ghost" data-m>More time</button><button class="btn go" data-y>${I('check')} Yes, done</button></div>`;
+    $('[data-m]',el).onclick=()=>{closeSheet();minSheet(t,'How much more time?',10)};$('[data-y]',el).onclick=()=>{closeSheet();if(!t.done)A.tdone(t.id)}})}
 function finishRun(status,at){
+  if(S.run.tid){if(status==='completed')taskTimeUp();else endTask(false);return}
   const r=S.run;const plannedSec=planSec(r);
   const rec={id:uid(),rid:r.rid,name:r.name,date:r.date,plannedStart:r.plannedStart,startedAt:r.startedAt,endedAt:at,plannedSec,actualSec:Math.round((at-r.startedAt)/1000),status,items:r.log,rec:!!r.rec};
   if(r.rec){rec.undo=[];const seen=new Set();for(const i of r.log){if(i.st!=='done'||!i.sid||seen.has(i.sid))continue;seen.add(i.sid);const st=findStep(i.sid);if(!st)continue;const nw=Math.max(1,Math.round(i.a/60));if(nw===st.cur)continue;rec.undo.push({sid:i.sid,old:st.cur,nw,title:st.title,emoji:st.emoji});if(st.s)st.s.dur=nw;else st.b.dur=nw}}
@@ -473,14 +497,14 @@ function finishRun(status,at){
   if(status==='completed')alertEvt('done');
   render();renderActive();summary(rec);
 }
-function stopRun(silent){const r=S.run;if(!r)return;const now=r.paused?r.pauseAt:Date.now();if(r.phase==='task'){logCur('stopped',now);logRest(r.bi,r.si+1,'not run')}else logRest(r.bi+1,0,'not run');if(silent){const t=r;S.run=null;S.history.unshift({id:uid(),rid:t.rid,name:t.name,date:t.date,plannedStart:t.plannedStart,startedAt:t.startedAt,endedAt:now,plannedSec:planSec(t),actualSec:Math.round((now-t.startedAt)/1000),status:'stopped',items:t.log});save();return}finishRun('stopped',now)}
+function stopRun(silent){const r=S.run;if(!r)return;const now=r.paused?r.pauseAt:Date.now();if(r.phase==='task'){logCur('stopped',now);logRest(r.bi,r.si+1,'not run')}else logRest(r.bi+1,0,'not run');if(silent){const t=r;S.run=null;if(t.tid){save();return}S.history.unshift({id:uid(),rid:t.rid,name:t.name,date:t.date,plannedStart:t.plannedStart,startedAt:t.startedAt,endedAt:now,plannedSec:planSec(t),actualSec:Math.round((now-t.startedAt)/1000),status:'stopped',items:t.log});save();return}finishRun('stopped',now)}
 const ACT={
   pause(){const r=S.run;if(r.paused){r.segStart+=Date.now()-r.pauseAt;r.paused=false}else{r.pauseLeft=segLeft();r.pauseAt=Date.now();r.paused=true}save();renderActive()},
-  done(){const r=S.run,n=Date.now();if(r.paused)ACT.pause();logCur('done',n);advance(n);after()},
+  done(){const r=S.run,n=Date.now();if(r.tid){endTask(true);return}if(r.paused)ACT.pause();logCur('done',n);advance(n);after()},
   skipSub(){const r=S.run,n=Date.now();if(r.paused)ACT.pause();logCur('skipped',n);advance(n);after()},
   nextBlk(){const r=S.run,n=Date.now();if(r.paused)ACT.pause();logCur('skipped',n);logRestBlock();goNextBlock(n);after()},
   startNow(){const r=S.run;if(r.paused)ACT.pause();endTrans(Date.now());after()},
-  stop(){confirmSheet('Stop this routine?','Progress so far is saved to History. The remaining sub-tasks are marked as not run.','Stop routine',()=>stopRun(),true)},
+  stop(){if(S.run.tid){confirmSheet('Stop this task?','The timer stops. The task stays on your list.','Stop',()=>stopRun(),true);return}confirmSheet('Stop this routine?','Progress so far is saved to History. The remaining sub-tasks are marked as not run.','Stop routine',()=>stopRun(),true)},
   min(){UI.act=false;renderActive();render()},
   recGo(){const r=S.run;r.recOn=true;r.stopAt=0;r.segStart=r.segBegan=Date.now();save();renderActive()},
   recStop(){const r=S.run;if(!r.recOn)return;r.stopAt=Date.now();save();renderActive();const took=mmss(r.stopAt-r.segStart),cs=r.plan[r.bi].subs[r.si];
@@ -492,7 +516,7 @@ const ACT={
   rBlock(b){const r=S.run,back=b&&b.dataset.back==='1',t=r.phase==='trans'?r.bi:(back?r.bi-1:r.bi);if(t<0)return;const go=()=>{const R2=S.run;if(!R2)return;const n=Date.now();R2.paused=false;const at=(R2.blStart||{})[t];if(at!=null&&at<=R2.log.length)R2.log.length=at;beginTask(t,0,n);save();alertEvt('start');renderActive();toast('Back to the start of '+R2.plan[t].title)};
     if(r.phase==='task'&&!back&&r.si===0){ACT.rStep();return}
     confirmSheet('Go back to '+r.plan[t].title+'?','Starts '+r.plan[t].title+' again from its first step with its full times. Everything after it moves later.','Start it again',go)},
-  addMin(b){const r=S.run,ms=(+b.dataset.m||1)*60000;r.segDur+=ms;if(r.paused)r.pauseLeft+=ms;r.warned=false;save();renderActive();toast('+'+b.dataset.m+' min added. The app will learn from it.')},
+  addMin(b){const r=S.run,ms=(+b.dataset.m||1)*60000;r.segDur+=ms;if(r.paused)r.pauseLeft+=ms;r.warned=false;save();renderActive();toast('+'+b.dataset.m+' min added.'+(r.tid?'':' The app will learn from it.'))},
   mvUp(b){const r=S.run,i=+b.dataset.i,j=i+(+b.dataset.d);if(j<=r.bi||j>=r.plan.length)return;[r.plan[i],r.plan[j]]=[r.plan[j],r.plan[i]];save();renderActive();toast('Order changed, times updated')}
 };
 const warnSec=()=>{const r=S.run;return +(r&&r.warn>=0?r.warn:S.set.warn)||0};
@@ -500,7 +524,7 @@ const warnLabel=v=>+v?(+v>=60?(+v/60)+' min':v+' s')+' before':'off';
 function nextStep(){const r=S.run;if(!r)return null;const T=x=>(x.emoji?x.emoji+' ':'')+x.title;
   if(r.phase==='trans'){const nb=r.plan[r.bi+1];return nb&&nb.subs[0]?{t:T(nb.subs[0]),b:nb.subs.length>1?nb.title:''}:null}
   const b=r.plan[r.bi];if(r.si+1<b.subs.length)return{t:T(b.subs[r.si+1]),b:''};const nb=r.plan[r.bi+1];return nb?{t:T(nb.subs[0]),b:nb.title}:null}
-function nextName(){const r=S.run;if(!r)return'';const T=x=>(x.emoji?x.emoji+' ':'')+x.title;if(r.phase==='trans')return T(r.plan[r.bi+1]);const b=r.plan[r.bi];if(r.si+1<b.subs.length)return T(b.subs[r.si+1]);if(r.bi+1<r.plan.length)return T(r.plan[r.bi+1]);return'Routine finished'}
+function nextName(){const r=S.run;if(!r)return'';const T=x=>(x.emoji?x.emoji+' ':'')+x.title;if(r.phase==='trans')return T(r.plan[r.bi+1]);const b=r.plan[r.bi];if(r.si+1<b.subs.length)return T(b.subs[r.si+1]);if(r.bi+1<r.plan.length)return T(r.plan[r.bi+1]);return r.tid?'Time is up':'Routine finished'}
 function logRestBlock(){const r=S.run,b=r.plan[r.bi];for(let j=r.si+1;j<b.subs.length;j++)r.log.push({b:b.title,c:b.color,s:b.subs[j].title,e:b.subs[j].emoji||'',sid:b.subs[j].sid||'',p:b.subs[j].dur,a:0,st:'skipped'})}
 function after(){if(S.run){save();renderActive()}}
 function projection(){
@@ -522,7 +546,7 @@ function tick(){
   const m=new Date().getMinutes();if(m!==tick.m){tick.m=m;if(!sheets.length&&['routines','calendar'].includes(UI.tab)&&!document.activeElement.matches('input,select')&&!$('.si.drag'))render();else{const c=$('#clk');if(c)c.textContent=clock(Date.now())}}
 }
 function todoPing(){const k=today(),n=new Date(),hm=m2hm(n.getHours()*60+n.getMinutes());for(const t of S.todos){if(t.done||t.pinged||t.date!==k||t.from!==hm)continue;t.pinged=true;save();lastAlert=0;alertEvt('start');toast('To-do now: '+t.title);if(UI.tab==='todo'||UI.tab==='routines')render()}}
-function autoCheck(){if(S.run)return;const k=today(),n=new Date(),nm=n.getHours()*60+n.getMinutes();for(const r of dayRoutines(k)){if(!r.auto||!r.blocks.length)continue;const st=hm2m(r.start);if(nm>=st&&nm<st+2&&statusOf(r,k)==='Scheduled'&&!S.fired[k+r.id]){S.fired[k+r.id]=1;startRun(r.id,true);toast('"'+r.name+'" started automatically');break}}}
+function autoCheck(){if(S.run&&!S.run.tid)return;const k=today(),n=new Date(),nm=n.getHours()*60+n.getMinutes();for(const r of dayRoutines(k)){if(!r.auto||!r.blocks.length)continue;const st=hm2m(r.start);if(nm>=st&&nm<st+2&&statusOf(r,k)==='Scheduled'&&!S.fired[k+r.id]){S.fired[k+r.id]=1;if(S.run){save();lastAlert=0;alertEvt('start');confirmSheet('"'+r.name+'" starts now','You are still busy with "'+S.run.name+'". Stop it and start the routine?','Start routine',()=>{if(S.run)stopRun(true);startRun(r.id)});break}startRun(r.id,true);toast('"'+r.name+'" started automatically');break}}}
 
 /* ---------- sheets ---------- */
 const sheets=[];
@@ -712,14 +736,15 @@ function moveTodo(id,dir){const t=S.todos.find(x=>x.id===id);if(!t||t.done)retur
 function todoArrows(t){if(t.done)return'';const open=tdDay(t.date).filter(x=>!x.done);if(open.length<2)return'';const i=open.indexOf(t);
   const b=(d,ic,w,off)=>`<button class="ib" data-a="tmove" data-id="${t.id}" data-d="${d}" aria-label="Move ${esc(t.title)} ${w}" ${off?'disabled':''}>${I(ic)}</button>`;
   return`<span class="tdm">${b(-1,'au','up',i===0)}${b(1,'ad','down',i===open.length-1)}</span>`}
-function todoRow(t,showDate){const ov=!t.done&&t.date<today();const time=t.from?(esc(t.from)+(t.to?' – '+esc(t.to)+' · '+fmtDur(tdMin(t)*60):'')):'Any time';
-  return`<div class="td ${t.done?'dn':''} ${UI.moved===t.id?'mvd':''}"><button class="ck" data-a="tdone" data-id="${t.id}" aria-label="${t.done?'Mark not done':'Mark done'}" aria-pressed="${!!t.done}">${t.done?I('check'):''}</button><button class="tdb" data-a="tedit" data-id="${t.id}"><b>${em(t.emoji)}${esc(t.title)}</b><span class="sub ${ov?'od':''}">${showDate||ov?esc(longDate(t.date))+' · ':''}${time}${t.done&&t.doneAt?' · done '+clock(t.doneAt):''}</span></button>${todoArrows(t)}</div>`}
+function todoRow(t,showDate){const ov=!t.done&&t.date<today();const time=(t.from?(esc(t.from)+(t.to?' – '+esc(t.to)+' · '+fmtDur(tdMin(t)*60):'')):t.est?'':'Any time')+(t.est?(t.from?' · ':'')+'⏱ '+fmtDur(t.est*60):'');
+  return`<div class="td ${t.done?'dn':''} ${UI.moved===t.id?'mvd':''}"><button class="ck" data-a="tdone" data-id="${t.id}" aria-label="${t.done?'Mark not done':'Mark done'}" aria-pressed="${!!t.done}">${t.done?I('check'):''}</button><button class="tdb" data-a="tedit" data-id="${t.id}"><b>${em(t.emoji)}${esc(t.title)}</b><span class="sub ${ov?'od':''}">${showDate||ov?esc(longDate(t.date))+' · ':''}${time}${t.done&&t.doneAt?' · done '+clock(t.doneAt):''}</span></button>${t.done?'':`<button class="tdp" data-a="tplay" data-id="${t.id}" aria-label="Start ${esc(t.title)}">${I('play')}</button>`}${todoArrows(t)}</div>`}
 function editTodo(id,date){const src=id?S.todos.find(x=>x.id===id):null;const d=src?clone(src):{id:uid(),title:'',emoji:'',date:date||today(),from:'',to:'',done:false,created:Date.now()};
   sheet(src?'Edit task':'New task',el=>{
     el.innerHTML=`<div class="f"><span>Task</span><div class="tr"><button type="button" class="eb" id="tdE" aria-label="Choose emoji">${ebx(d.emoji)}</button><input id="tdT" maxlength="80" placeholder="e.g. Pay the car licence" value="${esc(d.title)}" aria-label="Task"></div></div>
     <label class="f"><span>Day</span><input id="tdD" type="date" value="${esc(d.date)}"></label>
     <div class="f"><span>Time block (optional)</span><div class="g2"><input id="tdF" type="time" value="${esc(d.from)}" aria-label="From"><input id="tdTo" type="time" value="${esc(d.to)}" aria-label="To"></div></div>
     <div class="days" id="tdQ" style="margin:-4px 0 14px">${[15,30,60,120].map(v=>`<button type="button" data-q="${v}" style="width:auto;padding:0 12px">${v<60?v+' min':v/60+' h'}</button>`).join('')}<button type="button" data-q="0" style="width:auto;padding:0 12px">No time</button></div>
+    <div class="f"><span>Or just how long (optional)</span><div class="tr"><div class="unit" style="flex:1"><input id="tdEst" type="number" min="1" max="600" inputmode="numeric" placeholder="20" value="${+d.est||''}" aria-label="Minutes"><em>min</em></div><button type="button" class="btn go" id="tdGo">${I('play')} Start now</button></div></div>
     <p class="err" id="tdErr" hidden></p>
     <div class="row2">${src?'<button class="btn danger" id="tdDel">Delete</button>':'<button class="btn ghost" data-c>Cancel</button>'}<button class="btn pri" id="tdOk">${src?'Save':'Add task'}</button></div>`;
     $('#tdE',el).onclick=()=>emojiPicker(d.emoji,v=>{d.emoji=v;$('#tdE',el).innerHTML=ebx(v)});
@@ -727,9 +752,10 @@ function editTodo(id,date){const src=id?S.todos.find(x=>x.id===id):null;const d=
       let f=$('#tdF',el).value;if(!f){const n=new Date();f=m2hm(Math.ceil((n.getHours()*60+n.getMinutes())/5)*5);$('#tdF',el).value=f}$('#tdTo',el).value=m2hm(hm2m(f)+q)};
     const c=$('[data-c]',el);if(c)c.onclick=closeSheet;
     const del=$('#tdDel',el);if(del)del.onclick=()=>{S.todos=S.todos.filter(x=>x.id!==d.id);save();closeSheet();render();toast('Task deleted')};
-    $('#tdOk',el).onclick=()=>{const err=$('#tdErr',el);d.title=$('#tdT',el).value.trim();d.date=$('#tdD',el).value||today();d.from=$('#tdF',el).value;d.to=$('#tdTo',el).value;
+    const keep=()=>{const err=$('#tdErr',el);d.title=$('#tdT',el).value.trim();d.date=$('#tdD',el).value||today();d.from=$('#tdF',el).value;d.to=$('#tdTo',el).value;const mn=Math.round(+$('#tdEst',el).value)||0;d.est=mn>0?Math.min(600,mn):0;
       if(!d.title){err.hidden=false;err.textContent='Give the task a name.';return}if(d.to&&!d.from){err.hidden=false;err.textContent='Add a start time, or clear the end time.';return}
-      if(src){if(src.date!==d.date)delete d.ord,delete src.ord;Object.assign(src,d,{pinged:false})}else S.todos.push(d);save();closeSheet();render();toast(src?'Task saved':'Task added')};
+      if(src){if(src.date!==d.date)delete d.ord,delete src.ord;Object.assign(src,d,{pinged:false})}else S.todos.push(d);save();closeSheet();render();return true};
+    $('#tdOk',el).onclick=()=>{if(keep())toast(src?'Task saved':'Task added')};$('#tdGo',el).onclick=()=>{if(keep())playTask(d.id)};
     if(!src)setTimeout(()=>$('#tdT',el).focus(),250);
   })}
 /* Plan file: {"app":"routine-planner-plan","date":"YYYY-MM-DD","tasks":[{"title":"","emoji":"","from":"HH:MM","to":"HH:MM","date":""}]}
@@ -896,23 +922,23 @@ function renderActive(){
   mini.hidden=true;act.hidden=false;document.body.style.overflow='hidden';
   const c=cur();act.style.setProperty('--c',c.b.color);act.classList.toggle('paused',r.paused);
   act.innerHTML=`<div class="act-band"></div><div class="act-in">
-  <div class="act-top"><button class="ib" data-x2="min" aria-label="Minimise">${I('down')}</button><div class="grow"><b>${esc(r.name)}</b><div class="sub">Started ${clock(r.startedAt)} · planned ${esc(r.plannedStart)}</div></div><button class="ib" data-x2="stop" aria-label="Stop routine">${I('stop')}</button></div>
+  <div class="act-top"><button class="ib" data-x2="min" aria-label="Minimise">${I('down')}</button><div class="grow"><b>${esc(r.name)}</b><div class="sub">Started ${clock(r.startedAt)} · ${r.tid?fmtDur(planSec(r)):'planned '+esc(r.plannedStart)}</div></div><button class="ib" data-x2="stop" aria-label="Stop routine">${I('stop')}</button></div>
   <div class="ring"><svg viewBox="0 0 260 260"><circle cx="130" cy="130" r="116" fill="none" stroke="var(--line)" stroke-width="14"/><circle id="aR" cx="130" cy="130" r="116" fill="none" stroke="var(--c)" stroke-width="14" stroke-linecap="round" stroke-dasharray="${CIRC}" stroke-dashoffset="0"/></svg>
-  <div class="ctr">${(c.trans?c.b.emoji:(c.s.emoji||c.b.emoji))?`<span class="emb">${esc(c.trans?c.b.emoji:(c.s.emoji||c.b.emoji))}</span>`:''}<span class="bt">${c.trans?'Next block in':(r.rec?'⏺ Recording · ':'')+esc(c.b.title)}</span><span class="big" id="aT">0:00</span><span class="st">${c.trans?esc(c.b.title):esc(c.s.title)}</span><span class="sub">${r.paused?'Paused':c.trans?'Get ready':r.rec?'Planned '+fmtDur(c.s.dur)+(r.recOn?(r.stopAt?' · stopped':' · recording'):' · waiting'):'Sub-task '+(r.si+1)+' of '+c.b.subs.length+' · block '+(r.bi+1)+' of '+r.plan.length}</span></div></div>
+  <div class="ctr">${(c.trans?c.b.emoji:(c.s.emoji||c.b.emoji))?`<span class="emb">${esc(c.trans?c.b.emoji:(c.s.emoji||c.b.emoji))}</span>`:''}<span class="bt">${c.trans?'Next block in':(r.rec?'⏺ Recording · ':'')+esc(c.b.title)}</span><span class="big" id="aT">0:00</span><span class="st${c.trans?'':' now'+(c.s.title.length>30?' l':c.s.title.length>14?' m':'')}">${c.trans?esc(c.b.title):esc(c.s.title)}</span><span class="sub">${r.paused?'Paused':c.trans?'Get ready':r.rec?'Planned '+fmtDur(c.s.dur)+(r.recOn?(r.stopAt?' · stopped':' · recording'):' · waiting'):r.tid?'Until '+clock(projection().end):'Sub-task '+(r.si+1)+' of '+c.b.subs.length+' · block '+(r.bi+1)+' of '+r.plan.length}</span></div></div>
   ${!c.trans&&c.s.link?`<div class="lnk"><a class="btn ghost sm" href="${esc(c.s.link)}" target="_blank" rel="noopener">${I('link')} Open link</a></div>`:''}
   <div class="warnb" id="aW" ${r.warned&&!c.trans?'':'hidden'}>${I('bell')}<span id="aWt"></span></div>
-  <div class="nxl" id="aNx"></div>
-  ${r.rec?'':`<div class="addt rst"><button data-x2="rStep">${I('reset','sm')} Restart step</button>${(()=>{const prevT=c.trans?r.bi:r.bi-1;return`${!c.trans?`<button data-x2="rBlock">${I('reset','sm')} Restart block</button>`:''}${prevT>=0?`<button data-x2="rBlock" data-back="${c.trans?0:1}">${I('prev','sm')} Back to ${esc(r.plan[prevT].title)}</button>`:''}`})()}</div>`}
+  ${r.tid?'':'<div class="nxl" id="aNx"></div>'}
+  ${r.rec?'':`<div class="addt rst"><button data-x2="rStep">${I('reset','sm')} Restart ${r.tid?'timer':'step'}</button>${r.tid?'':(()=>{const prevT=c.trans?r.bi:r.bi-1;return`${!c.trans?`<button data-x2="rBlock">${I('reset','sm')} Restart block</button>`:''}${prevT>=0?`<button data-x2="rBlock" data-back="${c.trans?0:1}">${I('prev','sm')} Back to ${esc(r.plan[prevT].title)}</button>`:''}`})()}</div>`}
   ${c.trans||r.rec?'':`<div class="addt"><button data-x2="addMin" data-m="1">＋1 min</button><button data-x2="addMin" data-m="2">＋2 min</button><button data-x2="addMin" data-m="5">＋5 min</button></div>`}
   ${r.rec&&!c.trans?`<div class="bigp"><button class="pp ${r.recOn?'stopb':'recb'}" data-x2="${r.recOn?'recStop':'recGo'}" aria-label="${r.recOn?'Stop':'Record'}">${r.recOn?'<span class="sq"></span>':'<span class="dot"></span>'}</button></div><p class="sub" style="position:relative;text-align:center;margin:8px 0 0">${r.recOn?'Recording. Tap stop when the step is done.':'Tap record when you start this step.'}</p>
   <div class="ctl"><button data-x2="skipSub" style="grid-column:1/-1">${I('skip')}Skip this step</button></div>`:`<div class="bigp"><button class="pp" data-x2="pause" aria-label="${r.paused?'Resume':'Pause'}">${r.paused?I('play'):I('pause')}</button></div>
-  <div class="ctl">${c.trans?`<button data-x2="startNow" style="grid-column:1/-1">${I('play')}Start ${esc(c.b.title)} now</button>`:`<button data-x2="done">${I('check')}${r.rec?'Next step':'Done'}</button><button data-x2="skipSub">${I('skip')}Skip sub-task</button><button data-x2="nextBlk">${I('next')}Next block</button>`}</div>`}
+  <div class="ctl">${c.trans?`<button data-x2="startNow" style="grid-column:1/-1">${I('play')}Start ${esc(c.b.title)} now</button>`:`<button data-x2="done" ${r.tid?'style="grid-column:1/-1"':''}>${I('check')}${r.rec?'Next step':'Done'}</button>${r.tid?'':`<button data-x2="skipSub">${I('skip')}Skip sub-task</button><button data-x2="nextBlk">${I('next')}Next block</button>`}`}</div>`}
   <div class="proj"><div><span class="sub">Estimated finish</span><br><b id="aE">--:--</b></div><div style="text-align:right"><span class="sub">Since you started</span><br><b id="aD">–</b></div></div>
   <div class="up"><div id="aRest"></div><div id="aUpW"></div></div></div>`;
   drawUp();updateActive();
 }
 act.addEventListener('click',e=>{const b=e.target.closest('[data-x2]');if(b&&S.run&&!b.disabled)ACT[b.dataset.x2](b)});
-function drawUp(){const r=S.run,c=cur(),pj=projection(),first=r.bi+1,trans=r.phase==='trans';
+function drawUp(){if(S.run.tid)return;const r=S.run,c=cur(),pj=projection(),first=r.bi+1,trans=r.phase==='trans';
   let h='';
   if(!trans){const b=r.plan[r.bi];h=`<h2 style="margin-top:14px"><span>${em(b.emoji)}${esc(b.title)}</span> <span class="sub" style="font-weight:600">step ${r.si+1} of ${b.subs.length}</span></h2><div class="steps">`+b.subs.map((x,j)=>{const cls=j<r.si?'sd':j===r.si?'sc':'';const tt=j<r.si?I('check','sm'):j===r.si?'<span id="aNow">now</span>':`<span class="tt" data-r="${j-r.si-1}">${clock(pj.rest[j-r.si-1].t)}</span>`;return`<div class="st ${cls}"><span class="stt">${tt}</span><span class="grow">${em(x.emoji)}${esc(x.title)}</span><span class="sub">${fmtDur(x.dur)}</span></div>`}).join('')+'</div>'}
   $('#aRest').innerHTML=h;
@@ -931,7 +957,7 @@ function updateActive(){
   const dm=Math.round((pj.end-plannedEnd)/60000);$('#aD').textContent=dm===0?'On time':Math.abs(dm)+' min '+(dm>0?'behind':'ahead');
   $$('#aRest .tt').forEach(e=>{const x=pj.rest[+e.dataset.r];if(x)e.textContent=clock(x.t)});if(!$('#aUp .si.drag')){$$('#aUp .bt0').forEach((e,j)=>{if(pj.list[j])e.textContent=clock(pj.list[j].t)});if(pj.list[0]){let q=pj.list[0].t;$$('#aUp .nt').forEach((e,m)=>{e.textContent=clock(q);const y=pj.list[0].b.subs[m];q+=(y?y.dur:0)*1000})}}
   const nx=$('#aNx');if(nx){const n=nextStep();nx.innerHTML=n?`<span class="sub">Next${r.phase==='trans'?'':' at '+clock(Date.now()+Math.max(0,left)+(r.si+1>=r.plan[r.bi].subs.length?pgap(r,r.bi,r.bi+1)*1000:0))}</span><b>${esc(n.t)}</b>${n.b?`<span class="sub">${esc(n.b)} block</span>`:''}`:'<span class="sub">Next</span><b>🏁 Finish</b>'}
-  const wt=$('#aWt');if(wt&&r.warned&&r.phase==='task')wt.textContent='Next up in '+mmss(left)+': '+nextName();
+  const wt=$('#aWt');if(wt&&r.warned&&r.phase==='task')wt.textContent=r.tid?mmss(left)+' left':'Next up in '+mmss(left)+': '+nextName();
 }
 
 /* ---------- render + actions ---------- */
@@ -941,8 +967,8 @@ function applyTheme(){document.documentElement.dataset.theme=S.set.theme||'dark'
 function render(){applyTheme();$('#top').innerHTML=`<div class="logo">${LOGO}</div><b class="apptitle">Routine Planner</b><span class="clk" id="clk">${clock(Date.now())}</span>`;$('#view').innerHTML=V[UI.tab]();$('#tabs').innerHTML=TABS.map(([k,l])=>`<button class="${UI.tab===k?'on':''}" data-a="tab" data-id="${k}" aria-current="${UI.tab===k?'page':'false'}">${I(k)}<span>${l}</span></button>`).join('');const f=$('#impF');if(f)f.onchange=importFile;const pf=$('#planF');if(pf)pf.onchange=planFile;$$('.rcl').forEach(l=>{const r=rt(l.dataset.r);sortable(l,ord=>{r.blocks=ord.map(i=>r.blocks[i]).filter(Boolean);save();render();toast('Order changed, times updated')})});const q=$('#bSearch');if(q)q.oninput=e=>{UI.q=e.target.value;$('#bList').innerHTML=blockCards()}}
 const A={
   tab:id=>{UI.tab=id;render();scrollTo(0,0)},play:id=>startRun(id),more:id=>routineMenu(id),newR:()=>editRoutine(),newB:()=>editBlock(null),editR:id=>editRoutine(id),xp:id=>{UI.open[id]=!UI.open[id];render()},recR:id=>recStart(id),mvB:(id,t)=>{const r=rt(id),i=+t.dataset.i,j=i+(+t.dataset.d);if(j<0||j>=r.blocks.length)return;[r.blocks[i],r.blocks[j]]=[r.blocks[j],r.blocks[i]];save();render();toast('Order changed, times updated')},dupR:id=>dupRoutine(id),delR:id=>delRoutine(id),editB:id=>editBlock(id),dupB:id=>dupBlock(id),delB:id=>delBlock(id),
-  note:()=>{S.note=false;save();render()},tnew:id=>editTodo(null,id),tedit:id=>editTodo(id),tmove:(id,t)=>moveTodo(id,+t.dataset.d),
-  tdone:id=>{const t=S.todos.find(x=>x.id===id);if(!t)return;t.done=!t.done;t.doneAt=t.done?Date.now():0;if(t.done){try{navigator.vibrate&&navigator.vibrate(30)}catch(_){}}save();render()},
+  note:()=>{S.note=false;save();render()},tnew:id=>editTodo(null,id),tedit:id=>editTodo(id),tplay:id=>playTask(id),tmove:(id,t)=>moveTodo(id,+t.dataset.d),
+  tdone:id=>{const t=S.todos.find(x=>x.id===id);if(!t)return;if(S.run&&S.run.tid===id){endTask(true);return}t.done=!t.done;t.doneAt=t.done?Date.now():0;if(t.done){try{navigator.vibrate&&navigator.vibrate(30)}catch(_){}}save();render()},
   tclear:()=>confirmSheet('Clear done tasks?','Removes all ticked-off tasks from the list.','Clear',()=>{S.todos=S.todos.filter(t=>!t.done);save();render()},true),tune:()=>tuneSheet(),openAct:()=>{UI.act=true;renderActive()},
   calSel:id=>{UI.sel=id;const d=kdate(id);if(UI.calMode==='month'&&d.getMonth()!==UI.cal.getMonth())UI.cal=new Date(d.getFullYear(),d.getMonth(),1);render()},
   calMode:id=>{UI.calMode=id;render()},
