@@ -290,8 +290,8 @@ nav.tabs button.on{color:var(--accT);font-weight:800}
 .up .u2 .grow{flex:1}
 .mvs{display:flex;flex-direction:column;flex:none}
 .mvs .ib{width:40px;height:30px;border-radius:8px}
-.rcl .mvs{gap:4px}.rcl .mvs .ib[data-a=editB]{height:40px}
-.edrm{display:flex;flex-direction:column;flex:none}.edrm .ib{width:40px;height:40px}
+.rcl .mvs{gap:4px}.edrm{display:flex;flex-direction:column;flex:none}.edrm .ib{width:40px;height:40px}
+.edrm .ib[data-eb],.rcl .mvs .ib[data-a=editB]{width:40px;height:40px;border-radius:50%;background:var(--card2);color:var(--ink)}
 .ss .mvs{flex-direction:row}
 .ss .mvs .ib{width:44px;height:44px}
 .si .grow b{overflow-wrap:anywhere}
@@ -814,7 +814,7 @@ function bcard(b,preview){const used=S.routines.filter(r=>r.blocks.includes(b.id
   return`<article class="bk" style="--c:${b.color}"><div class="bar"></div><div class="bk-in"><div class="bk-h"><h3>${em(b.emoji)}${esc(b.title||'New Block')}</h3><span class="dur">${I('clock')} ${bMin(b)} min</span></div>
   <ul class="sl">${b.subs.length?b.subs.map((s,i)=>`<li><span>${em(s.emoji)}${esc(s.title||'Step '+(i+1))}${s.link?' '+I('link','sm'):''}</span><span>${+s.dur||0}m</span></li>`).join(''):`<li><span>Single timed block</span><span>${+b.dur||0}m</span></li>`}</ul>
   ${b.url?`<div class="sub" style="margin-top:6px">${I('link','sm')} Media link attached</div>`:''}${b.notes?`<p class="sub" style="margin:8px 0 0;white-space:pre-line">${esc(b.notes)}</p>`:''}
-  ${preview?'':`<div class="acts"><button class="btn soft" data-a="editB" data-id="${b.id}">${I('edit')} Edit</button><button class="ibx" data-a="dupB" data-id="${b.id}" aria-label="Duplicate">${I('copy')}</button><button class="ibx" data-a="delB" data-id="${b.id}" aria-label="Delete">${I('trash')}</button></div><div class="sub use">${used?'Used in '+used+' routine'+(used>1?'s':''):'Not used in a routine yet'}</div>`}</div></article>`}
+  ${preview?'':`<div class="acts"><button class="ibx" data-a="editB" data-id="${b.id}" aria-label="Edit ${esc(b.title)}">${I('edit')}</button><button class="ibx" data-a="dupB" data-id="${b.id}" aria-label="Duplicate">${I('copy')}</button><button class="ibx" data-a="delB" data-id="${b.id}" aria-label="Delete">${I('trash')}</button></div><div class="sub use">${used?'Used in '+used+' routine'+(used>1?'s':''):'Not used in a routine yet'}</div>`}</div></article>`}
 function blockCards(){const q=(UI.q||'').toLowerCase().trim();const bs=S.blocks.filter(b=>!q||b.title.toLowerCase().includes(q)||b.subs.some(s=>s.title.toLowerCase().includes(q)));return bs.length?bs.map(b=>bcard(b)).join(''):`<div class="empty">${q?'No blocks match "'+esc(q)+'".':'No blocks yet.'}</div>`}
 const V={};
 V.routines=()=>{
